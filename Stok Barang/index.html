@@ -1,0 +1,870 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manajemen Stok Barang</title>
+
+<style>
+:root {
+  --bg: #10131d;
+  --panel: #191e2b;
+  --soft: #202738;
+  --line: #30394d;
+  --text: #eef2ff;
+  --muted: #9aa6bd;
+  --accent: #8b7cff;
+  --green: #28c997;
+  --red: #f16b78;
+  --yellow: #f4bd5e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 42px 18px;
+  background: radial-gradient(circle at 85% 0%, #29234e 0, transparent 34%), var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.container {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 7px 0 5px;
+  font-size: clamp(25px, 4vw, 34px);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.logo {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: #302b59;
+  font-size: 28px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.stat, .panel {
+  background: rgba(25, 30, 43, .96);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.stat {
+  padding: 19px 20px;
+}
+
+.stat-label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 9px;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.panel {
+  padding: 22px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+input, select {
+  min-width: 0;
+  padding: 12px 13px;
+  color: var(--text);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+  font: inherit;
+}
+
+input:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #8b7cff22;
+}
+
+input::placeholder {
+  color: #8490a7;
+}
+
+#search {
+  flex: 1;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 15px;
+  cursor: pointer;
+  color: white;
+  background: var(--accent);
+  font-weight: 600;
+  transition: .15s;
+}
+
+button:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.btn-muted {
+  background: #39445b;
+}
+
+.btn-edit {
+  background: #a87531;
+}
+
+.btn-delete {
+  background: #b94d5b;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
+
+td {
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #173d36;
+  color: #6ee7c1;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.badge.low {
+  background: #49351e;
+  color: #ffd27a;
+}
+
+.actions {
+  display: flex;
+  gap: 7px;
+}
+
+.actions button {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.empty {
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+}
+
+#message {
+  min-height: 20px;
+  margin: 8px 0;
+  color: var(--yellow);
+  font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: #0009;
+}
+
+.modal {
+  width: min(100%, 480px);
+  padding: 23px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--panel);
+  box-shadow: 0 20px 70px #0008;
+}
+
+.modal h2 {
+  margin-bottom: 19px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field input {
+  width: 100%;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 21px;
+}
+
+@media(max-width: 650px) {
+  body {
+    padding: 25px 12px;
+  }
+
+  header {
+    align-items: flex-start;
+  }
+
+  .stats {
+    gap: 9px;
+  }
+
+  .stat {
+    padding: 14px 12px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+  }
+
+  .panel-head {
+    align-items: flex-start;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .field.full {
+    grid-column: auto;
+  }
+}
+
+@media(max-width: 390px) {
+  .logo {
+    width: 45px;
+    height: 45px;
+    flex-basis: 45px;
+    font-size: 22px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+<header>
+  <div>
+    <div class="eyebrow">Inventory Management</div>
+    <h1>Manajemen Stok Barang</h1>
+    <p class="subtitle">
+      Kelola data barang dan pantau persediaan dengan mudah.
+    </p>
+  </div>
+  <div class="logo">📦</div>
+</header>
+
+<section class="stats">
+  <div class="stat">
+    <span class="stat-label">Jenis Barang</span>
+    <strong class="stat-value" id="totalJenis">0</strong>
+  </div>
+
+  <div class="stat">
+    <span class="stat-label">Total Unit Stok</span>
+    <strong class="stat-value" id="totalStok">0</strong>
+  </div>
+
+  <div class="stat">
+    <span class="stat-label">Stok Menipis (≤ 5)</span>
+    <strong class="stat-value" id="stokMenipis">0</strong>
+  </div>
+</section>
+
+<section class="panel">
+
+  <div class="panel-head">
+    <h2>Data Persediaan</h2>
+    <button onclick="bukaForm()">+ Tambah Barang</button>
+  </div>
+
+  <div class="toolbar">
+    <input
+      id="search"
+      type="text"
+      placeholder="Cari kode, nama, atau kategori..."
+      oninput="muatBarang()"
+    >
+
+    <select id="filterKategori" onchange="muatBarang()">
+      <option value="">Semua kategori</option>
+    </select>
+
+    <button type="button" class="btn-muted" onclick="exportData('csv')">
+      Export CSV
+    </button>
+    <button type="button" class="btn-muted" onclick="exportData('json')">
+      Export JSON
+    </button>
+  </div>
+
+  <div id="message"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Barang</th>
+          <th>Kategori</th>
+          <th>Stok</th>
+          <th>Harga Satuan</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+
+      <tbody id="tabelBarang">
+        <tr>
+          <td colspan="7" class="empty">
+            Memuat data barang...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+</main>
+
+<!-- FORM TAMBAH DAN EDIT -->
+
+<div class="modal-backdrop" id="modalBackdrop">
+
+<section class="modal">
+  <h2 id="judulModal">Tambah Barang</h2>
+
+  <form id="formBarang">
+
+    <input type="hidden" id="barangId">
+
+    <div class="form-grid">
+
+      <div class="field">
+        <label>Kode Barang</label>
+        <input id="kode" required placeholder="BRG-001">
+      </div>
+
+      <div class="field">
+        <label>Kategori</label>
+        <input id="kategori" required placeholder="Elektronik">
+      </div>
+
+      <div class="field full">
+        <label>Nama Barang</label>
+        <input id="nama" required placeholder="Mouse Wireless">
+      </div>
+
+      <div class="field">
+        <label>Jumlah Stok</label>
+        <input id="stok" type="number" min="0" step="1" required value="0">
+      </div>
+
+      <div class="field">
+        <label>Harga Satuan (Rp)</label>
+        <input id="harga" type="number" min="0" step="100" required value="0">
+      </div>
+
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-muted" onclick="tutupForm()">
+        Batal
+      </button>
+
+      <button type="submit">
+        Simpan Barang
+      </button>
+    </div>
+
+  </form>
+</section>
+</div>
+
+<script>
+
+const API = "/api/barang";
+let cacheBarang = [];
+let timerCari;
+
+const formatRupiah = nilai =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(nilai || 0);
+
+
+// MEMUAT DATA BARANG
+
+async function muatBarang() {
+
+  clearTimeout(timerCari);
+
+  timerCari = setTimeout(async () => {
+
+    const params = new URLSearchParams();
+
+    const q = document.getElementById("search").value.trim();
+    const kategori = document.getElementById("filterKategori").value;
+
+    if (q) params.set("q", q);
+    if (kategori) params.set("kategori", kategori);
+
+    try {
+
+      const response = await fetch(`${API}?${params}`);
+
+      if (!response.ok) {
+        throw new Error("Gagal memuat data barang.");
+      }
+
+      const barang = await response.json();
+
+      cacheBarang = barang;
+
+      renderTabel(barang);
+
+      await muatRingkasanDanKategori();
+
+    } catch (error) {
+
+      tampilPesan(error.message);
+
+    }
+
+  }, 120);
+}
+
+
+// MENAMPILKAN TABEL
+
+function renderTabel(barang) {
+
+  const tbody = document.getElementById("tabelBarang");
+
+  tbody.innerHTML = "";
+
+  if (!barang.length) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="empty">
+          Belum ada barang yang cocok.
+          Klik Tambah Barang untuk mulai.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  barang.forEach(item => {
+
+    const tr = document.createElement("tr");
+
+    const status = item.stok <= 5
+      ? '<span class="badge low">Stok menipis</span>'
+      : '<span class="badge">Stok aman</span>';
+
+    tr.innerHTML = `
+      <td>${escapeHtml(item.kode)}</td>
+      <td>${escapeHtml(item.nama)}</td>
+      <td>${escapeHtml(item.kategori)}</td>
+      <td>${item.stok}</td>
+      <td>${formatRupiah(item.harga)}</td>
+      <td>${status}</td>
+      <td>
+        <div class="actions">
+          <button class="btn-edit" onclick="editBarang(${item.id})">
+            Edit
+          </button>
+
+          <button class="btn-delete" onclick="hapusBarang(${item.id})">
+            Hapus
+          </button>
+        </div>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+
+  });
+
+}
+
+
+// MENCEGAH HTML INJECTION
+
+function escapeHtml(value) {
+
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+
+}
+
+
+// RINGKASAN DAN KATEGORI
+
+async function muatRingkasanDanKategori() {
+
+  const response = await fetch(API);
+
+  if (!response.ok) {
+    throw new Error("Gagal memuat ringkasan stok.");
+  }
+
+  const semua = await response.json();
+
+  document.getElementById("totalJenis").textContent = semua.length;
+
+  document.getElementById("totalStok").textContent =
+    semua.reduce((total, item) => total + item.stok, 0);
+
+  document.getElementById("stokMenipis").textContent =
+    semua.filter(item => item.stok <= 5).length;
+
+  const select = document.getElementById("filterKategori");
+
+  const pilihan = select.value;
+
+  const daftarKategori = [
+    ...new Set(semua.map(item => item.kategori))
+  ].sort((a, b) => a.localeCompare(b));
+
+  select.innerHTML = '<option value="">Semua kategori</option>';
+
+  daftarKategori.forEach(nama => {
+
+    const option = document.createElement("option");
+
+    option.value = nama;
+    option.textContent = nama;
+
+    select.appendChild(option);
+
+  });
+
+  select.value = daftarKategori.includes(pilihan) ? pilihan : "";
+
+}
+
+
+// MEMBUKA FORM
+
+function bukaForm(item = null) {
+
+  document.getElementById("formBarang").reset();
+
+  document.getElementById("barangId").value =
+    item ? item.id : "";
+
+  document.getElementById("judulModal").textContent =
+    item ? "Edit Barang" : "Tambah Barang";
+
+  document.getElementById("kode").value =
+    item ? item.kode : "";
+
+  document.getElementById("nama").value =
+    item ? item.nama : "";
+
+  document.getElementById("kategori").value =
+    item ? item.kategori : "";
+
+  document.getElementById("stok").value =
+    item ? item.stok : 0;
+
+  document.getElementById("harga").value =
+    item ? item.harga : 0;
+
+  document.getElementById("modalBackdrop").style.display = "flex";
+
+  document.getElementById("kode").focus();
+
+}
+
+
+// MENUTUP FORM
+
+function tutupForm() {
+
+  document.getElementById("modalBackdrop").style.display = "none";
+
+}
+
+
+// EDIT BARANG
+
+function editBarang(id) {
+
+  const item = cacheBarang.find(barang => barang.id === id);
+
+  if (item) bukaForm(item);
+
+}
+
+
+// SIMPAN BARANG
+
+document.getElementById("formBarang").addEventListener("submit", async event => {
+
+  event.preventDefault();
+
+  const id = document.getElementById("barangId").value;
+
+  const data = {
+
+    kode: document.getElementById("kode").value.trim(),
+
+    nama: document.getElementById("nama").value.trim(),
+
+    kategori: document.getElementById("kategori").value.trim(),
+
+    stok: Number(document.getElementById("stok").value),
+
+    harga: Number(document.getElementById("harga").value)
+
+  };
+
+  try {
+
+    const response = await fetch(id ? `${API}/${id}` : API, {
+
+      method: id ? "PUT" : "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify(data)
+
+    });
+
+    const hasil = await response.json();
+
+    if (!response.ok) {
+
+      tampilPesan(hasil.pesan || "Data gagal disimpan.");
+
+      return;
+
+    }
+
+    tutupForm();
+
+    tampilPesan(hasil.pesan);
+
+    await muatBarang();
+
+  } catch (error) {
+
+    tampilPesan("Gagal menghubungi server.");
+
+  }
+
+});
+
+
+// HAPUS BARANG
+
+async function hapusBarang(id) {
+
+  const item = cacheBarang.find(barang => barang.id === id);
+
+  if (!confirm(`Hapus barang "${item ? item.nama : ""}"?`)) {
+    return;
+  }
+
+  try {
+
+    const response = await fetch(`${API}/${id}`, {
+      method: "DELETE"
+    });
+
+    const hasil = await response.json();
+
+    tampilPesan(hasil.pesan);
+
+    await muatBarang();
+
+  } catch (error) {
+
+    tampilPesan("Gagal menghapus barang.");
+
+  }
+
+}
+
+
+// EXPORT DATA CSV / JSON
+// Mengikuti pencarian dan filter kategori yang sedang aktif.
+
+function exportData(format) {
+  const params = new URLSearchParams();
+  const q = document.getElementById("search").value.trim();
+  const kategori = document.getElementById("filterKategori").value;
+
+  if (q) params.set("q", q);
+  if (kategori) params.set("kategori", kategori);
+
+  const query = params.toString();
+  window.location.href = `/api/export/${format}${query ? `?${query}` : ""}`;
+}
+
+
+// PESAN
+
+function tampilPesan(teks) {
+
+  document.getElementById("message").textContent = teks;
+
+}
+
+
+// TUTUP MODAL KLIK DI LUAR
+
+document.getElementById("modalBackdrop").addEventListener("click", event => {
+
+  if (event.target.id === "modalBackdrop") {
+    tutupForm();
+  }
+
+});
+
+
+// JALANKAN APLIKASI
+
+muatBarang();
+
+</script>
+
+</body>
+</html>
