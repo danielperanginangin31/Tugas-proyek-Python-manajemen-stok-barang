@@ -359,6 +359,16 @@ label {
     grid-template-columns: 1fr;
   }
 }
+
+.chart-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:22px}
+.chart-panel{min-width:0;background:rgba(25,30,43,.96);border:1px solid var(--line);border-radius:16px;padding:20px}
+.chart-head{margin-bottom:14px}
+.chart-head h2{margin-bottom:6px}
+.chart-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.chart-area{position:relative;height:280px;min-width:0}.chart-area canvas{display:block;width:100%;height:100%}
+.chart-empty{display:none;color:var(--muted);text-align:center;padding:30px 10px;font-size:13px}
+@media(max-width:760px){.chart-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -391,6 +401,30 @@ label {
   <div class="stat">
     <span class="stat-label">Stok Menipis (≤ 5)</span>
     <strong class="stat-value" id="stokMenipis">0</strong>
+  </div>
+</section>
+
+
+<section class="chart-grid">
+  <div class="chart-panel">
+    <div class="chart-head">
+      <h2>Grafik Stok per Kategori</h2>
+      <p>Total unit stok untuk setiap kategori barang.</p>
+    </div>
+    <div class="chart-area">
+      <canvas id="grafikStokKategori" aria-label="Grafik total stok per kategori"></canvas>
+      <div class="chart-empty" id="kosongGrafikStok">Belum ada data barang untuk ditampilkan.</div>
+    </div>
+  </div>
+  <div class="chart-panel">
+    <div class="chart-head">
+      <h2>Komposisi Barang</h2>
+      <p>Jumlah jenis barang pada setiap kategori.</p>
+    </div>
+    <div class="chart-area">
+      <canvas id="grafikKomposisi" aria-label="Grafik komposisi jenis barang"></canvas>
+      <div class="chart-empty" id="kosongGrafikKomposisi">Belum ada data barang untuk ditampilkan.</div>
+    </div>
   </div>
 </section>
 
@@ -509,6 +543,8 @@ label {
 const API = "/api/barang";
 let cacheBarang = [];
 let timerCari;
+let chartStokKategori = null;
+let chartKomposisi = null;
 
 const formatRupiah = nilai =>
   new Intl.NumberFormat("id-ID", {
@@ -632,6 +668,162 @@ function escapeHtml(value) {
 }
 
 
+
+// MEMBUAT GRAFIK DARI DATA DATABASE (TANPA LIBRARY TAMBAHAN)
+function renderGrafik(semua) {
+  const stokPerKategori = {};
+  const jumlahPerKategori = {};
+
+  semua.forEach(item => {
+    const nama = item.kategori || "Tanpa kategori";
+    stokPerKategori[nama] = (stokPerKategori[nama] || 0) + Number(item.stok || 0);
+    jumlahPerKategori[nama] = (jumlahPerKategori[nama] || 0) + 1;
+  });
+
+  const kategori = Object.keys(stokPerKategori).sort((a, b) => a.localeCompare(b));
+  const warna = ["#8b7cff", "#28c997", "#f4bd5e", "#f16b78",
+                 "#54a6e8", "#bd82df", "#69c4c1", "#e69a65"];
+
+  const canvasBar = document.getElementById("grafikStokKategori");
+  const canvasDonut = document.getElementById("grafikKomposisi");
+  const emptyBar = document.getElementById("kosongGrafikStok");
+  const emptyDonut = document.getElementById("kosongGrafikKomposisi");
+
+  if (!kategori.length) {
+    canvasBar.style.display = "none";
+    canvasDonut.style.display = "none";
+    emptyBar.style.display = "block";
+    emptyDonut.style.display = "block";
+    return;
+  }
+
+  canvasBar.style.display = "block";
+  canvasDonut.style.display = "block";
+  emptyBar.style.display = "none";
+  emptyDonut.style.display = "none";
+
+  function setupCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(280, rect.width || 280);
+    const height = Math.max(220, rect.height || 280);
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    return { ctx, width, height };
+  }
+
+  // Grafik batang: total stok per kategori
+  {
+    const { ctx, width, height } = setupCanvas(canvasBar);
+    const left = 42, right = 12, top = 18, bottom = 48;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+    const values = kategori.map(n => stokPerKategori[n]);
+    const maxValue = Math.max(1, ...values);
+    const step = Math.pow(10, Math.floor(Math.log10(maxValue)));
+    const upper = Math.ceil(maxValue / step) * step || 1;
+
+    ctx.font = "11px Segoe UI, Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= 4; i++) {
+      const y = top + plotH - (plotH * i / 4);
+      const val = upper * i / 4;
+      ctx.strokeStyle = "rgba(154,166,189,.18)";
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - right, y); ctx.stroke();
+      ctx.fillStyle = "#9aa6bd";
+      ctx.fillText(String(Math.round(val)), left - 7, y);
+    }
+
+    const slot = plotW / kategori.length;
+    const barW = Math.min(48, slot * 0.62);
+    kategori.forEach((nama, i) => {
+      const value = stokPerKategori[nama];
+      const barH = (value / upper) * plotH;
+      const x = left + slot * i + (slot - barW) / 2;
+      const y = top + plotH - barH;
+      ctx.fillStyle = warna[i % warna.length];
+      ctx.beginPath();
+      const radius = Math.min(7, barW / 2);
+      ctx.roundRect(x, y, barW, Math.max(2, barH), [radius, radius, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = "#eef2ff";
+      ctx.textAlign = "center";
+      ctx.fillText(String(value), x + barW / 2, Math.max(top + 8, y - 9));
+
+      ctx.save();
+      ctx.translate(x + barW / 2, height - 10);
+      ctx.rotate(-0.25);
+      ctx.fillStyle = "#cbd5e1";
+      let label = nama.length > 13 ? nama.slice(0, 12) + "…" : nama;
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  // Grafik donat: jumlah jenis barang per kategori
+  {
+    const { ctx, width, height } = setupCanvas(canvasDonut);
+    const values = kategori.map(n => jumlahPerKategori[n]);
+    const total = values.reduce((a, b) => a + b, 0);
+    const cx = width / 2, cy = height / 2 - 12;
+    const radius = Math.min(width * 0.29, height * 0.34, 92);
+    const hole = radius * 0.58;
+    let angle = -Math.PI / 2;
+
+    values.forEach((value, i) => {
+      const next = angle + (value / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, angle, next);
+      ctx.closePath();
+      ctx.fillStyle = warna[i % warna.length];
+      ctx.fill();
+      angle = next;
+    });
+
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, cy, hole, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+
+    ctx.fillStyle = "#eef2ff";
+    ctx.font = "bold 22px Segoe UI, Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(total), cx, cy - 5);
+    ctx.font = "11px Segoe UI, Arial";
+    ctx.fillStyle = "#9aa6bd";
+    ctx.fillText("jenis barang", cx, cy + 16);
+
+    // Legenda sederhana
+    const legendY = Math.min(height - 12, cy + radius + 24);
+    const columns = width < 360 ? 1 : 2;
+    const colW = (width - 24) / columns;
+    kategori.forEach((nama, i) => {
+      const col = i % columns;
+      const row = Math.floor(i / columns);
+      const x = 12 + col * colW;
+      const y = legendY + row * 17;
+      ctx.fillStyle = warna[i % warna.length];
+      ctx.fillRect(x, y - 6, 9, 9);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "10px Segoe UI, Arial";
+      ctx.textAlign = "left";
+      const label = nama.length > 17 ? nama.slice(0, 16) + "…" : nama;
+      ctx.fillText(`${label} (${jumlahPerKategori[nama]})`, x + 14, y + 1);
+    });
+  }
+}
+
+// Gambar ulang grafik saat ukuran layar berubah
+window.addEventListener("resize", () => {
+  if (Array.isArray(cacheBarang)) renderGrafik(cacheBarang);
+});
+
 // RINGKASAN DAN KATEGORI
 
 async function muatRingkasanDanKategori() {
@@ -651,6 +843,8 @@ async function muatRingkasanDanKategori() {
 
   document.getElementById("stokMenipis").textContent =
     semua.filter(item => item.stok <= 5).length;
+
+  renderGrafik(semua);
 
   const select = document.getElementById("filterKategori");
 
